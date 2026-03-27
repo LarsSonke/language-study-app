@@ -1,0 +1,25 @@
+# Environment
+.env
+
+# Go
+backend/go-api/api
+backend/go-api/vendor/
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Python
+ai-service/python/__pycache__/
+ai-service/python/*.pyc
+ai-service/python/.venv/
+
+# VS Code
+.vscode/
+
+# Docker volumes (local dev)
+db_data/
+
+# OS
+.DS_Store
+Thumbs.db

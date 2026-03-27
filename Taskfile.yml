@@ -1,0 +1,85 @@
+# https://taskfile.dev — install: winget install Task.Task
+version: '3'
+
+dotenv: ['.env']
+
+tasks:
+
+  # ---------------------------------------------------------------------------
+  # Meta tasks
+  # ---------------------------------------------------------------------------
+
+  default:
+    desc: "List all available tasks"
+    cmd: task --list
+
+  start:
+    desc: "Start all services in parallel (API, AI, Frontend, Admin)"
+    cmd: task --parallel api ai frontend admin
+
+  install:
+    desc: "Install all project dependencies"
+    deps: [install:frontend, install:api, install:ai]
+
+  # ---------------------------------------------------------------------------
+  # Service tasks  (run individually or via `task start`)
+  # ---------------------------------------------------------------------------
+
+  api:
+    desc: "Go API server  →  http://localhost:8080"
+    dir: backend/go-api
+    cmd: go run ./cmd
+
+  ai:
+    desc: "Python AI service  →  http://localhost:8001"
+    dir: ai-service/python
+    cmd: .venv/Scripts/python -m uvicorn main:app --reload --port 8001
+
+  frontend:
+    desc: "React dev server  →  http://localhost:3000"
+    dir: frontend
+    cmd: npm run dev
+
+  admin:
+    desc: "PHP admin panel  →  http://localhost:8002"
+    dir: admin/php
+    cmd: php -S localhost:8002 -t public
+
+  # ---------------------------------------------------------------------------
+  # Database
+  # ---------------------------------------------------------------------------
+
+  db:init:
+    desc: "Load the schema into MariaDB (run once)"
+    cmd: mysql -u{{.DB_USER}} -p{{.DB_PASSWORD}} -h{{.DB_HOST}} {{.DB_NAME}} < database/schema.sql
+
+  db:create:
+    desc: "Create the database and user (run as root, once)"
+    cmd: |
+      mysql -uroot -p -e "
+        CREATE DATABASE IF NOT EXISTS {{.DB_NAME}};
+        CREATE USER IF NOT EXISTS '{{.DB_USER}}'@'localhost' IDENTIFIED BY '{{.DB_PASSWORD}}';
+        GRANT ALL ON {{.DB_NAME}}.* TO '{{.DB_USER}}'@'localhost';
+        FLUSH PRIVILEGES;
+      "
+
+  # ---------------------------------------------------------------------------
+  # Install subtasks
+  # ---------------------------------------------------------------------------
+
+  install:frontend:
+    desc: "npm install for the React frontend"
+    dir: frontend
+    cmd: npm install
+
+  install:api:
+    desc: "go mod download for the Go API"
+    dir: backend/go-api
+    cmd: go mod download
+
+  install:ai:
+    desc: "Create Python venv and install requirements"
+    dir: ai-service/python
+    cmds:
+      - python -m venv .venv
+      - .venv/Scripts/pip install -r requirements.txt
